@@ -152,7 +152,9 @@ priv struct CdpPageConfig {
     private_networks: bool = true
     allow_origins: Vec<str> = []
     /// Trusted local operator setting, parsed only by `serve --cdp`; never from DevTools.
-    memory_limit: u64 = js.PAGE_LIMIT
+    /// A CDP page starts at the largest allowed budget: real SPAs (dev servers with inline
+    /// sourcemaps) run past the 768 MiB a scripted page gets by default.
+    memory_limit: u64 = js.MAX_PAGE_LIMIT
 }
 
 priv struct Front {
