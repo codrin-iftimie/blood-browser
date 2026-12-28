@@ -156,7 +156,14 @@ priv fn service_result(mut rt:js.Runtime, id:u64, op:u32, v:js.Value, handled:js
             let ref = unwrap(rt,v)
             if ref.cls != CLS_RESPONSE { fail rt.type_error("Expected a Response") }
             let h = Handle {ix:ref.ix}
-            if Response_type(rt,h) is .Opaque | .Opaqueredirect | .Error { fail rt.type_error("Invalid response type") }
+            let kind = Response_type(rt,h)
+            if kind is .Error { fail rt.type_error("Invalid response type") }
+            if kind is .Opaque | .Opaqueredirect {
+                // https://fetch.spec.whatwg.org/#concept-filtered-response-opaque — an opaque response carries no readable body to relay, so the client's own network fetch answers the request.
+                rt.resolve(handled,js.UNDEFINED)
+                service_fallback(mut rt,id)
+                return
+            }
             let body = Body_body(rt,ref)
             if body_unusable(rt,body) { fail rt.type_error("Response body already used") }
             let .Some(rec) = rt.host.services.fetches.get_view(id) else { return }
